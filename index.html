@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>المُصْحَف المُعِين — قراءة وتسميع سورة البقرة</title>
+  <title>تصحيح سورة البقرة</title>
   <meta name="description" content="تطبيق تفاعلي لقراءة وحفظ سورة البقرة كاملة (286 آية) مع متابعة صوتية فورية وتنبيه عند الخطأ." />
   <script src="./tailwindcss.min.js"></script>
   <style>
@@ -223,54 +223,54 @@
     }
   </style>
   <link rel="manifest" href="./manifest.webmanifest" />
-  <meta name="theme-color" content="#156b4d" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#101613" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#164a94" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0d1522" media="(prefers-color-scheme: dark)" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="سورة البقرة" />
+  <meta name="apple-mobile-web-app-title" content="تصحيح سورة البقرة" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
-  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
   <style id="pwa-theme">
     :root {
-      --background: #f7f4ec;
-      --content: #f7f4ec;
-      --card: #fffdf7;
-      --sidebar: #f0ece0;
-      --card-border: #dfd6c2;
-      --border: #dfd6c2;
-      --foreground: #1e2923;
-      --muted-foreground: #5f6d65;
-      --placeholder: #8a948e;
-      --code-foreground: #1e2923;
-      --primary: #156b4d;
+      --background: #f4f7fc;
+      --content: #f4f7fc;
+      --card: #ffffff;
+      --sidebar: #edf2fa;
+      --card-border: #d5dfee;
+      --border: #d5dfee;
+      --foreground: #142136;
+      --muted-foreground: #55657d;
+      --placeholder: #8392a8;
+      --code-foreground: #142136;
+      --primary: #164a94;
       --primary-foreground: #ffffff;
-      --secondary: #e7efe9;
-      --secondary-foreground: #156b4d;
-      --accent: #e7efe9;
-      --link: #156b4d;
-      --success: #16794f;
+      --secondary: #e6eef9;
+      --secondary-foreground: #164a94;
+      --accent: #e6eef9;
+      --link: #164a94;
+      --success: #157347;
       --warning: #b4690e;
       --error: #c2332a;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --background: #101613;
-        --content: #101613;
-        --card: #17201b;
-        --sidebar: #141c18;
-        --card-border: #2a3931;
-        --border: #2a3931;
-        --foreground: #edf2ee;
-        --muted-foreground: #9cb0a4;
-        --placeholder: #72857a;
-        --code-foreground: #edf2ee;
-        --primary: #40b88b;
-        --primary-foreground: #091711;
-        --secondary: #1e2d25;
-        --secondary-foreground: #d8ece2;
-        --accent: #1e2d25;
-        --link: #56c99d;
+        --background: #0d1522;
+        --content: #0d1522;
+        --card: #131f33;
+        --sidebar: #101a2b;
+        --card-border: #243552;
+        --border: #243552;
+        --foreground: #edf3fc;
+        --muted-foreground: #9cb0cc;
+        --placeholder: #6f84a3;
+        --code-foreground: #edf3fc;
+        --primary: #5aa2f7;
+        --primary-foreground: #09172c;
+        --secondary: #1b2c47;
+        --secondary-foreground: #dce8fa;
+        --accent: #1b2c47;
+        --link: #70b2ff;
         --success: #45c48c;
         --warning: #e6a23c;
         --error: #f0655b;
@@ -286,14 +286,9 @@
       <div class="flex items-center justify-between gap-2">
         <!-- Brand / Title -->
         <div class="flex items-center gap-2.5 min-w-0">
-          <div class="w-9 h-9 rounded-xl bg-[var(--primary)]/12 border border-[var(--primary)]/25 flex items-center justify-center text-[var(--primary)] shrink-0">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14.5a1.5 1.5 0 0 0-1.5-1.5H4.5A2.5 2.5 0 0 0 2 20.5z"/>
-              <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14.5a1.5 1.5 0 0 1 1.5-1.5h6A2.5 2.5 0 0 1 22 20.5z"/>
-            </svg>
-          </div>
+          <img src="./logo.png" alt="شعار تطبيق تصحيح سورة البقرة" class="w-10 h-10 rounded-xl object-cover shadow-sm border border-[var(--primary)]/25 shrink-0" />
           <div class="min-w-0">
-            <h1 class="text-sm sm:text-base font-bold leading-tight truncate">المُصْحَف المُعِين — سورة البقرة</h1>
+            <h1 class="text-sm sm:text-base font-bold leading-tight truncate">تصحيح سورة البقرة</h1>
             <p id="headerMeta" class="text-xs text-[var(--muted-foreground)] truncate">الجزء ١ · الصفحة ٢ · آية ١ من ٢٨٦</p>
           </div>
         </div>
@@ -614,6 +609,15 @@
         <p>• يعتمد هذا التطبيق على مطابقة الكلمات العربية (الخطأ الجلي في الكلمة أو تجاوزها) ولا يستبدل التلقي عن شيخ متقن لتصحيح أحكام التجويد ومخارج الحروف.</p>
       </div>
     </section>
+
+
+    <!-- Copyright Footer -->
+    <footer class="mt-6 pt-4 border-t border-[var(--border)]/70 flex flex-col sm:flex-row items-center justify-center gap-2 text-xs text-[var(--muted-foreground)] text-center">
+      <img src="./logo.png" alt="" class="w-5 h-5 rounded-md object-cover opacity-90" />
+      <span>© 2026 تطبيق <strong>تصحيح سورة البقرة</strong> — جميع الحقوق محفوظة</span>
+      <span class="hidden sm:inline opacity-50">·</span>
+      <a href="./LICENSE" target="_blank" rel="noopener" class="underline hover:text-[var(--primary)] transition">حقوق الملكية (LICENSE)</a>
+    </footer>
 
   </main>
 
@@ -2077,17 +2081,17 @@
           const standaloneTheme = `
   <style id="standalone-theme">
     :root {
-      --background: #f7f4ec;
-      --content: #f7f4ec;
-      --card: #fffdf7;
+      --background: #f4f7fc;
+      --content: #f4f7fc;
+      --card: #ffffff;
       --sidebar: #f0ece0;
-      --card-border: #dfd6c2;
-      --border: #dfd6c2;
+      --card-border: #d5dfee;
+      --border: #d5dfee;
       --foreground: #1e2923;
       --muted-foreground: #5f6d65;
       --placeholder: #8a948e;
       --code-foreground: #1e2923;
-      --primary: #156b4d;
+      --primary: #164a94;
       --primary-foreground: #ffffff;
       --secondary: #e7efe9;
       --secondary-foreground: #156b4d;
@@ -2109,7 +2113,7 @@
         --muted-foreground: #9cb0a4;
         --placeholder: #72857a;
         --code-foreground: #edf2ee;
-        --primary: #40b88b;
+        --primary: #5aa2f7;
         --primary-foreground: #091711;
         --secondary: #1e2d25;
         --secondary-foreground: #d8ece2;
@@ -2133,13 +2137,13 @@
           const url = URL.createObjectURL(blob);
           const a = document.createElement("a");
           a.href = url;
-          a.download = "surah-al-baqarah-reciter.html";
+          a.download = "tasheeh-surah-al-baqarah.html";
           a.rel = "noopener";
           document.body.appendChild(a);
           a.click();
           a.remove();
           setTimeout(() => URL.revokeObjectURL(url), 4000);
-          statusLabel.textContent = "تم بدء التحميل (surah-al-baqarah-reciter.html) — افتحه في Chrome أو Safari";
+          statusLabel.textContent = "تم بدء التحميل (tasheeh-surah-al-baqarah.html) — افتحه في Chrome أو Safari";
         } catch (_) {
           statusLabel.textContent = "تعذّر التحميل من داخل المعاينة — استخدم خيار التحميل/التصدير من قائمة الملف";
         }

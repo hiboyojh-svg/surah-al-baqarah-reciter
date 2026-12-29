@@ -1,10 +1,10 @@
-const CACHE_NAME = "baqarah-reciter-v1";
+const CACHE_NAME = "baqarah-reciter-v2";
 const PRECACHE = [
   "./",
   "./index.html",
   "./manifest.webmanifest",
   "./tailwindcss.min.js",
-  "./icon.svg",
+  "./logo.png",
   "./icon-192.png",
   "./icon-512.png"
 ];

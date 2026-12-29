@@ -1,15 +1,15 @@
 {
-  "name": "المُصْحَف المُعِين — قراءة وتسميع سورة البقرة",
-  "short_name": "سورة البقرة",
-  "description": "تطبيق لقراءة وحفظ سورة البقرة كاملة (286 آية) مع متابعة صوتية فورية وتنبيه عند الخطأ.",
+  "name": "تصحيح سورة البقرة",
+  "short_name": "تصحيح البقرة",
+  "description": "تطبيق تصحيح سورة البقرة — قراءة وحفظ سورة البقرة كاملة (286 آية) مع متابعة صوتية فورية وتنبيه عند الخطأ.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#f7f4ec",
-  "theme_color": "#156b4d",
+  "background_color": "#f4f7fc",
+  "theme_color": "#164a94",
   "icons": [
     {
       "src": "./icon-192.png",
@@ -22,12 +22,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
-    },
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ]
 }
