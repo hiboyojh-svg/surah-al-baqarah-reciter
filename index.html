@@ -1106,15 +1106,15 @@
       function playErrorAlert() {
         if (state.settings.sound === "silent") return;
         if (state.settings.sound === "double") {
-          playTone(330, 0.13, 0, 0.13, "triangle");
-          playTone(262, 0.18, 0.16, 0.15, "triangle");
+          playTone(349.23, 0.14, 0, 0.2, "triangle");
+          playTone(261.63, 0.2, 0.16, 0.22, "triangle");
         } else {
-          // Gentle warm descending chime
-          playTone(392, 0.2, 0, 0.11, "sine");
-          playTone(293.66, 0.28, 0.12, 0.13, "sine");
+          // Clear warm descending chime
+          playTone(440, 0.18, 0, 0.18, "triangle");
+          playTone(311.13, 0.28, 0.12, 0.21, "triangle");
         }
         if (navigator.vibrate) {
-          try { navigator.vibrate([100, 60, 120]); } catch (_) {}
+          try { navigator.vibrate([120, 60, 140]); } catch (_) {}
         }
       }
 
@@ -1465,9 +1465,13 @@
 
       function showAlert(wordObj, spokenText, kind = "wrong") {
         state.activeAlert = { wordId: wordObj.id, spoken: spokenText, kind };
-        alertTitle.textContent = kind === "skipped"
-          ? `تنبيه: تجاوزتَ كلمة في الآية ${toArNum(wordObj.ayahNum)}`
-          : `تنبيه: خطأ في الكلمة (آية ${toArNum(wordObj.ayahNum)})`;
+        if (kind === "skipped") {
+          alertTitle.textContent = `تنبيه: نسيتَ أو تجاوزتَ كلمة (آية ${toArNum(wordObj.ayahNum)})`;
+        } else if (kind === "incomplete") {
+          alertTitle.textContent = `تنبيه: كلمة ناقصة — أكملها (آية ${toArNum(wordObj.ayahNum)})`;
+        } else {
+          alertTitle.textContent = `تنبيه: كلمة مغايرة / خاطئة (آية ${toArNum(wordObj.ayahNum)})`;
+        }
         alertSpoken.textContent = spokenText || "—";
         alertExpected.textContent = wordObj.uthmani;
         errorAlertBanner.classList.remove("hidden");
@@ -1478,10 +1482,28 @@
         errorAlertBanner.classList.add("hidden");
       }
 
+      let lastMistakeKey = "";
+      let lastMistakeMs = 0;
+
+      function isIncompletePrefix(spokenTok, wordObj) {
+        const sp = canonToken(spokenTok, false);
+        const ex = wordObj.cleanNorm || "";
+        return sp.length >= 1 && ex.length > sp.length && ex.startsWith(sp);
+      }
+
       function recordMistake(wordObj, spokenText, kind = "wrong") {
+        const key = `${wordObj.id}|${kind}|${canonToken(spokenText || "", false)}`;
+        const now = Date.now();
+        if (key === lastMistakeKey && now - lastMistakeMs < 900) {
+          showAlert(wordObj, spokenText, kind);
+          return;
+        }
+        lastMistakeKey = key;
+        lastMistakeMs = now;
+
         state.errorCount++;
         const entry = {
-          id: Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          id: now + "-" + Math.random().toString(36).slice(2, 6),
           ayahNum: wordObj.ayahNum,
           page: wordObj.page,
           wordId: wordObj.id,
@@ -1548,6 +1570,15 @@
           .filter(Boolean);
       }
 
+      function isStartingMuqattaat(tokens, wordObj) {
+        if (!wordObj || wordObj.ayahNum !== 1 || wordObj.wordInAyah !== 0) return false;
+        const t0 = canonToken(tokens[0] || "", false);
+        const t1 = canonToken(tokens[1] || "", false);
+        if (tokens.length === 1 && (t0 === "الف" || t0 === "ا")) return true;
+        if (tokens.length === 2 && ((t0 === "الف" && (t1 === "لام" || t1 === "ل")) || (t0 === "ا" && t1 === "ل"))) return true;
+        return false;
+      }
+
       // Process an array of spoken Arabic tokens against current cursor.
       // Returns the exact number of tokens consumed from the front of rawTokens
       // (important for differential interim -> final handling on mobile Chrome/Safari!).
@@ -1595,7 +1626,6 @@
           }
 
           // Check if user naturally repeated one of the last 3 already-correct words
-          // (or trailing "ميم" after partial Muqatta'at match at word 0)
           let repeated = false;
           for (let back = 1; back <= 3; back++) {
             const backIdx = state.cursor - back;
@@ -1609,15 +1639,16 @@
           if (repeated) continue;
 
           // If interim (still speaking), STOP here without consuming or flagging a premature error!
-          // Remaining tokens stay unconsumed so they will be checked once completed or flushed.
+          // Remaining tokens stay unconsumed so they will be checked immediately when a next word
+          // arrives, or after 700ms pause, or on isFinal / onend.
           if (!isFinal) {
             break;
           }
 
-          // Lookahead: did the user skip 1 or 2 words?
+          // Lookahead: did the user forget/skip 1 to 4 words and read ahead?
           let skippedAhead = 0;
           let skipConsumed = 1;
-          for (let ahead = 1; ahead <= 2; ahead++) {
+          for (let ahead = 1; ahead <= 4; ahead++) {
             const aheadIdx = state.cursor + ahead;
             if (aheadIdx < words.length) {
               const skRes = matchWord(tokens, i, words[aheadIdx], true);
@@ -1635,7 +1666,7 @@
             skippedWord.revealed = true;
             refreshWordEl(skippedWord.id);
             recordMistake(skippedWord, tokens[i], "skipped");
-            statusLabel.textContent = `تجاوزتَ كلمة «${skippedWord.uthmani}»`;
+            statusLabel.textContent = `نسيتَ كلمة «${skippedWord.uthmani}» — أعدها من فضلك`;
 
             if (!state.settings.stopOnError) {
               for (let s = 1; s < skippedAhead; s++) {
@@ -1656,7 +1687,7 @@
             continue;
           }
 
-          // Genuine mismatch on final/flushed token!
+          // Genuine mismatch (either incomplete truncation like ري vs ريب, or a different word!)
           const expectedTok = currentWord;
           expectedTok.state = "error";
           expectedTok.revealed = true;
@@ -1671,8 +1702,11 @@
           const spokenPhrase = expectedTok.cleanParts.length > 1 && tokens[i + 1]
             ? `${tokens[i]} ${tokens[i + 1]}`
             : tokens[i];
-          recordMistake(expectedTok, spokenPhrase, "wrong");
-          statusLabel.textContent = `خطأ — أعد قراءة «${expectedTok.uthmani}»`;
+          const mistakeKind = isIncompletePrefix(spokenPhrase, expectedTok) ? "incomplete" : "wrong";
+          recordMistake(expectedTok, spokenPhrase, mistakeKind);
+          statusLabel.textContent = mistakeKind === "incomplete"
+            ? `كلمة ناقصة — قلتَ «${spokenPhrase}» والصواب «${expectedTok.uthmani}»`
+            : `خطأ — الصواب «${expectedTok.uthmani}»`;
 
           if (!state.settings.stopOnError) {
             advanceCursor(expectedTok.id, expectedTok.id + 1);
@@ -1920,11 +1954,24 @@
               if (unprocessed.length) {
                 // Consume ONLY matching prefix words immediately so isFinal won't double-process them!
                 const matchedCount = processSpokenTokens(unprocessed, false);
-                const newConsumed = consumed + matchedCount;
+                let newConsumed = consumed + matchedCount;
                 consumedByResult.set(i, newConsumed);
 
-                // If leftover unmatched interim tokens exist, schedule a flush after 1.25s pause
-                // (critical on Android Chrome where errors stay stuck in interim without isFinal!)
+                let remaining = tokens.slice(newConsumed);
+                // If the user already spoke ANOTHER word AFTER an unmatched token (e.g. "ري فيه" or "فيه هدى"),
+                // the earlier token is definitively finished — alert immediately without waiting!
+                const holdMuqattaat = isStartingMuqattaat(remaining, words[state.cursor]);
+                const holdPreamble = state.cursor === 0 && state.preamblePhase && remaining.length > 0 && PREAMBLE_TOKENS.has(canonToken(remaining[0], false));
+                const holdVocative = words[state.cursor] && words[state.cursor].cleanParts.length > 1 && remaining.length === 2 && canonToken(remaining[0], false) === "يا";
+                if (remaining.length >= 2 && !holdMuqattaat && !holdPreamble && !holdVocative) {
+                  const committedSlice = remaining.slice(0, remaining.length - 1);
+                  const committedCount = processSpokenTokens(committedSlice, true);
+                  newConsumed += Math.min(committedSlice.length, Math.max(1, committedCount));
+                  consumedByResult.set(i, newConsumed);
+                  remaining = tokens.slice(newConsumed);
+                }
+
+                // Schedule a snappy 700ms flush for the last trailing token (e.g. user said "لا ري" and paused!)
                 if (newConsumed < tokens.length) {
                   pendingInterim = { index: i, tokens, sessionId: mySessionId };
                   clearTimeout(interimFlushTimer);
@@ -1932,7 +1979,7 @@
                     if (mySessionId === activeSessionId && state.isListening) {
                       flushPendingInterim();
                     }
-                  }, 1250);
+                  }, 700);
                 } else {
                   if (pendingInterim && pendingInterim.index === i) pendingInterim = null;
                   clearTimeout(interimFlushTimer);
@@ -2095,13 +2142,15 @@
         const frag = document.createDocumentFragment();
         for (const m of state.mistakes) {
           const isSkipped = m.kind === "skipped";
+          const isIncomplete = m.kind === "incomplete";
+          const badgeLabel = isSkipped ? "كلمة منسية / متجاوزة" : (isIncomplete ? "كلمة ناقصة" : "كلمة مغايرة / خاطئة");
           const card = document.createElement("div");
           card.className = "bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3";
           card.innerHTML = `
             <div class="space-y-1 min-w-0">
               <div class="flex flex-wrap items-center gap-2 text-xs">
                 <span class="px-2 py-0.5 rounded-full font-semibold ${isSkipped ? "bg-[var(--warning)]/15 text-[var(--warning)]" : "bg-[var(--error)]/15 text-[var(--error)]"}">
-                  ${isSkipped ? "كلمة متجاوزة" : "كلمة خاطئة"}
+                  ${badgeLabel}
                 </span>
                 <span class="font-semibold text-[var(--foreground)]">آية ${toArNum(m.ayahNum)}</span>
                 <span class="text-[var(--muted-foreground)]">صفحة ${toArNum(m.page)}</span>
