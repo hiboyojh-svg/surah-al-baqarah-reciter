@@ -1,4 +1,4 @@
-const CACHE_NAME = "baqarah-reciter-v3";
+const CACHE_NAME = "baqarah-reciter-v4";
 const PRECACHE = [
   "./",
   "./index.html",

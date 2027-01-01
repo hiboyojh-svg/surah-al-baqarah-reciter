@@ -32,6 +32,29 @@
                   inset 0 0 0 7px color-mix(in srgb, var(--primary) 14%, var(--border));
     }
 
+    .surah-page-section {
+      content-visibility: auto;
+      contain-intrinsic-size: 0 360px;
+    }
+
+    .page-divider {
+      font-family: var(--ui-font);
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 1.5rem 0 1rem;
+      font-size: 0.75rem;
+      color: var(--muted-foreground);
+      user-select: none;
+    }
+    .page-divider::before,
+    .page-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: color-mix(in srgb, var(--primary) 22%, var(--border));
+    }
+
     .word-token {
       display: inline-block;
       padding: 0.04em 0.16em;
@@ -402,31 +425,45 @@
         <div id="searchResults" class="hidden max-h-52 overflow-y-auto space-y-1 pt-1 border-t border-[var(--border)]"></div>
       </div>
 
-      <!-- Page Navigation Bar -->
-      <div class="flex items-center justify-between gap-2 bg-[var(--card)] border border-[var(--border)] rounded-xl px-3 py-2">
-        <button id="prevPageBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--border)] hover:bg-[var(--background)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition flex items-center gap-1">
-          <span>الصفحة السابقة</span>
-        </button>
+      <!-- Page Navigation & Layout Toggle Bar -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Layout toggle: Full Surah continuous vs Paginated Mushaf -->
+          <div class="flex items-center gap-1 bg-[var(--background)] border border-[var(--border)] rounded-lg p-0.5" role="group" aria-label="طريقة عرض السورة">
+            <button id="layoutFullBtn" data-layout="full" type="button" class="layout-btn px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition bg-[var(--primary)] text-[var(--primary-foreground)]">
+              السورة كاملة (٢٨٦ آية)
+            </button>
+            <button id="layoutPageBtn" data-layout="page" type="button" class="layout-btn px-2.5 py-1 rounded-md text-xs font-semibold cursor-pointer transition text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+              صفحة بصفحة
+            </button>
+          </div>
 
-        <div class="flex items-center gap-2 min-w-0">
-          <select id="pageSelect" aria-label="اختر رقم الصفحة" class="bg-[var(--background)] border border-[var(--border)] rounded-lg px-2 py-1 text-xs font-semibold text-[var(--foreground)] cursor-pointer outline-none max-w-[190px]"></select>
+          <div class="flex items-center gap-1.5 min-w-0">
+            <select id="pageSelect" aria-label="اختر رقم الصفحة" class="bg-[var(--background)] border border-[var(--border)] rounded-lg px-2 py-1 text-xs font-semibold text-[var(--foreground)] cursor-pointer outline-none max-w-[205px]"></select>
+          </div>
         </div>
 
-        <button id="nextPageBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-[var(--border)] hover:bg-[var(--background)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition flex items-center gap-1">
-          <span>الصفحة التالية</span>
-        </button>
+        <div id="topPageStepBar" class="hidden flex items-center justify-between gap-2 pt-2 border-t border-[var(--border)]/60">
+          <button id="prevPageBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-[var(--border)] hover:bg-[var(--background)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition">
+            → الصفحة السابقة
+          </button>
+          <span id="topPageStepLabel" class="text-xs text-[var(--muted-foreground)] font-medium">صفحة ٢ من ٤٩</span>
+          <button id="nextPageBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition">
+            الصفحة التالية ←
+          </button>
+        </div>
       </div>
 
       <!-- Mushaf Reading Card -->
       <article id="mushafCard" class="mushaf-frame bg-[var(--card)] border border-[var(--border)] rounded-2xl px-4 py-5 sm:px-8 sm:py-7">
         <!-- Page top metadata -->
         <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)] pb-3 mb-4 border-b border-[var(--border)]/70">
-          <span id="pageJuzLabel">الجزء الأول</span>
-          <span id="pageRangeLabel" class="font-medium text-[var(--foreground)]">الآيات ١ – ٥</span>
-          <span id="pageNumLabel">صفحة ٢</span>
+          <span id="pageJuzLabel">الجزء الأول – الثالث</span>
+          <span id="pageRangeLabel" class="font-medium text-[var(--foreground)]">السورة كاملة: ٢٨٦ آية</span>
+          <span id="pageNumLabel">٤٨ صفحة</span>
         </div>
 
-        <!-- Surah Header Banner (shown on page 2 only) -->
+        <!-- Surah Header Banner -->
         <div id="surahHeaderBanner" class="mb-5 text-center space-y-3">
           <div class="surah-banner rounded-xl py-2.5 px-4 flex items-center justify-between gap-2">
             <span class="text-xs text-[var(--muted-foreground)]">مدنية</span>
@@ -437,15 +474,26 @@
         </div>
 
         <!-- Quranic Text Container -->
-        <div id="quranTextContainer" class="quran-text text-justify text-center-last select-text" style="font-size: 28px; text-align-last: center;"></div>
+        <div id="quranTextContainer" class="quran-text text-justify select-text" style="font-size: 28px; text-align-last: center;"></div>
+
+        <!-- Prominent Bottom Pagination (visible in page-by-page mode) -->
+        <div id="bottomPageNav" class="hidden mt-6 pt-4 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+          <button id="prevPageBottomBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-[var(--border)] bg-[var(--background)] hover:border-[var(--primary)]/50 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition">
+            → الصفحة السابقة
+          </button>
+          <span id="bottomPageInfo" class="text-xs text-[var(--muted-foreground)] font-medium text-center"></span>
+          <button id="nextPageBottomBtn" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition">
+            الصفحة التالية ←
+          </button>
+        </div>
 
         <!-- Tiny helper caption -->
-        <div class="mt-6 pt-3 border-t border-[var(--border)]/70 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
-          <span>انقر على أي كلمة لبدء التلاوة منها أو لمسح الحالة الحالية</span>
+        <div class="mt-5 pt-3 border-t border-[var(--border)]/70 flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--muted-foreground)]">
+          <span>انقر على أي كلمة لبدء التلاوة منها</span>
           <div class="flex items-center gap-2">
             <button id="revealCurrentBtn" class="px-2 py-0.5 rounded-md border border-[var(--border)] hover:text-[var(--foreground)] hover:border-[var(--primary)]/50 transition cursor-pointer">تلميح الكلمة</button>
             <button id="speakCurrentBtn" class="px-2 py-0.5 rounded-md border border-[var(--border)] hover:text-[var(--foreground)] hover:border-[var(--primary)]/50 transition cursor-pointer">اسمع الكلمة</button>
-            <button id="resetPageBtn" class="px-2 py-0.5 rounded-md border border-[var(--border)] hover:text-[var(--error)] hover:border-[var(--error)]/40 transition cursor-pointer">إعادة الصفحة</button>
+            <button id="resetPageBtn" class="px-2 py-0.5 rounded-md border border-[var(--border)] hover:text-[var(--error)] hover:border-[var(--error)]/40 transition cursor-pointer">إعادة التلوين</button>
           </div>
         </div>
       </article>
@@ -938,6 +986,7 @@
       const state = {
         activeTab: "reader",
         viewMode: "read", // read | partial | hifz
+        layoutMode: "full", // full (all 286 ayahs) | page (single Mushaf page)
         currentPage: 2,
         cursor: 0, // index in words[]
         correctCount: 0,
@@ -960,6 +1009,7 @@
           const saved = JSON.parse(raw);
           if (saved.settings) state.settings = { ...defaultSettings, ...saved.settings };
           if (saved.viewMode && ["read","partial","hifz"].includes(saved.viewMode)) state.viewMode = saved.viewMode;
+          if (saved.layoutMode && ["full","page"].includes(saved.layoutMode)) state.layoutMode = saved.layoutMode;
           if (typeof saved.cursor === "number" && saved.cursor >= 0 && saved.cursor < words.length) {
             state.cursor = saved.cursor;
             state.currentPage = words[state.cursor].page;
@@ -977,6 +1027,7 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             settings: state.settings,
             viewMode: state.viewMode,
+            layoutMode: state.layoutMode,
             currentPage: state.currentPage,
             cursor: state.cursor,
             mistakes: state.mistakes.slice(0, 200),
@@ -1207,67 +1258,148 @@
         }
       }
 
-      // Render current Mushaf page
-      function renderPage(scrollToCursor = false) {
-        const pageAyahs = pageMap.get(state.currentPage) || [];
-        if (!pageAyahs.length) return;
+      let renderedKey = ""; // `${layoutMode}:${viewMode}:${page}`
 
-        // Header & metadata
-        const firstAyah = pageAyahs[0];
-        const lastAyah = pageAyahs[pageAyahs.length - 1];
+      function appendAyahToFrag(frag, a) {
+        let allDone = true;
+        for (const item of a.displayItems) {
+          if (item.kind === "mark") {
+            const m = document.createElement("span");
+            m.className = "pause-mark";
+            m.textContent = item.text;
+            frag.appendChild(m);
+            frag.appendChild(document.createTextNode(" "));
+          } else {
+            const w = words[item.wordId];
+            if (w.state !== "correct") allDone = false;
+            const span = document.createElement("span");
+            span.className = "word-token";
+            span.dataset.wordId = String(w.id);
+            span.textContent = w.uthmani;
+            span.title = `آية ${toArNum(w.ayahNum)} — انقر للبدء من هنا`;
+            applyWordClasses(span, w);
+            frag.appendChild(span);
+            frag.appendChild(document.createTextNode(" "));
+          }
+        }
+        const end = document.createElement("button");
+        end.type = "button";
+        end.className = "ayah-end" + (allDone ? " is-ayah-done" : "");
+        end.dataset.ayahNum = String(a.ayahNum);
+        end.title = `بداية آية ${toArNum(a.ayahNum)}`;
+        end.textContent = toArNum(a.ayahNum);
+        frag.appendChild(end);
+        frag.appendChild(document.createTextNode(" "));
+      }
+
+      function updateNavBars() {
+        const isFull = state.layoutMode === "full";
+        const topBar = $("topPageStepBar");
+        const bottomNav = $("bottomPageNav");
+        topBar.classList.toggle("hidden", isFull);
+        bottomNav.classList.toggle("hidden", isFull);
+
+        document.querySelectorAll(".layout-btn").forEach(btn => {
+          const active = btn.dataset.layout === state.layoutMode;
+          btn.classList.toggle("bg-[var(--primary)]", active);
+          btn.classList.toggle("text-[var(--primary-foreground)]", active);
+          btn.classList.toggle("text-[var(--muted-foreground)]", !active);
+        });
+
         const currentWord = words[state.cursor];
-        const displayAyah = currentWord ? currentWord.ayahNum : firstAyah.ayahNum;
-        const displayJuz = currentWord ? currentWord.juz : firstAyah.juz;
+        const displayAyah = currentWord ? currentWord.ayahNum : 1;
+        const displayJuz = currentWord ? currentWord.juz : 1;
+        const activePage = currentWord ? currentWord.page : state.currentPage;
+        pageSelect.value = String(isFull ? activePage : state.currentPage);
+        headerMeta.textContent = `${JUZ_NAMES[displayJuz] || "الجزء " + toArNum(displayJuz)} · صفحة ${toArNum(activePage)} · آية ${toArNum(displayAyah)} من ٢٨٦`;
 
-        headerMeta.textContent = `${JUZ_NAMES[displayJuz] || "الجزء " + toArNum(displayJuz)} · صفحة ${toArNum(state.currentPage)} · آية ${toArNum(displayAyah)} من ٢٨٦`;
-        pageJuzLabel.textContent = JUZ_NAMES[firstAyah.juz] || ("الجزء " + toArNum(firstAyah.juz));
-        pageRangeLabel.textContent = firstAyah.ayahNum === lastAyah.ayahNum
-          ? `الآية ${toArNum(firstAyah.ayahNum)}`
-          : `الآيات ${toArNum(firstAyah.ayahNum)} – ${toArNum(lastAyah.ayahNum)}`;
-        pageNumLabel.textContent = `صفحة ${toArNum(state.currentPage)}`;
-        pageSelect.value = String(state.currentPage);
-        prevPageBtn.disabled = state.currentPage <= pagesList[0];
-        nextPageBtn.disabled = state.currentPage >= pagesList[pagesList.length - 1];
+        if (isFull) {
+          pageJuzLabel.textContent = "الأجزاء ١ – ٣";
+          pageRangeLabel.textContent = "السورة كاملة: الآيات ١ – ٢٨٦";
+          pageNumLabel.textContent = "٤٨ صفحة";
+          surahHeaderBanner.style.display = "block";
+        } else {
+          const pageAyahs = pageMap.get(state.currentPage) || [];
+          if (pageAyahs.length) {
+            const firstAyah = pageAyahs[0];
+            const lastAyah = pageAyahs[pageAyahs.length - 1];
+            pageJuzLabel.textContent = JUZ_NAMES[firstAyah.juz] || ("الجزء " + toArNum(firstAyah.juz));
+            pageRangeLabel.textContent = firstAyah.ayahNum === lastAyah.ayahNum
+              ? `الآية ${toArNum(firstAyah.ayahNum)} من ٢٨٦`
+              : `الآيات ${toArNum(firstAyah.ayahNum)} – ${toArNum(lastAyah.ayahNum)} من ٢٨٦`;
+            pageNumLabel.textContent = `صفحة ${toArNum(state.currentPage)} من ٤٩`;
+            const stepText = `صفحة ${toArNum(state.currentPage)} من ٤٩ (آية ${toArNum(firstAyah.ayahNum)}–${toArNum(lastAyah.ayahNum)} من ٢٨٦)`;
+            $("topPageStepLabel").textContent = stepText;
+            $("bottomPageInfo").textContent = stepText;
+          }
+          const isFirst = state.currentPage <= pagesList[0];
+          const isLast = state.currentPage >= pagesList[pagesList.length - 1];
+          prevPageBtn.disabled = isFirst;
+          nextPageBtn.disabled = isLast;
+          $("prevPageBottomBtn").disabled = isFirst;
+          $("nextPageBottomBtn").disabled = isLast;
+          if (!isLast && pageMap.has(state.currentPage + 1)) {
+            const np = pageMap.get(state.currentPage + 1);
+            $("nextPageBottomBtn").textContent = `الصفحة التالية (${toArNum(np[0].ayahNum)}–${toArNum(np[np.length - 1].ayahNum)}) ←`;
+          } else {
+            $("nextPageBottomBtn").textContent = "نهاية السورة";
+          }
+          surahHeaderBanner.style.display = state.currentPage === 2 ? "block" : "none";
+        }
+      }
 
-        surahHeaderBanner.style.display = state.currentPage === 2 ? "block" : "none";
-
-        // View mode CSS class
+      // Render current Mushaf page OR full Surah continuous scroll (all 286 ayahs)
+      function renderPage(scrollToCursor = false, forceRebuild = false) {
         mushafCard.classList.toggle("mode-hifz", state.viewMode !== "read");
         quranContainer.style.fontSize = `${state.settings.fontSize}px`;
+        updateNavBars();
 
-        // Build DOM
+        const key = state.layoutMode === "full"
+          ? `full:${state.viewMode}`
+          : `page:${state.viewMode}:${state.currentPage}`;
+
+        if (!forceRebuild && key === renderedKey) {
+          updateStatsUI();
+          if (scrollToCursor) scrollCursorIntoView();
+          return;
+        }
+        renderedKey = key;
+
         const frag = document.createDocumentFragment();
-        for (const a of pageAyahs) {
-          let allDone = true;
-          for (const item of a.displayItems) {
-            if (item.kind === "mark") {
-              const m = document.createElement("span");
-              m.className = "pause-mark";
-              m.textContent = item.text;
-              frag.appendChild(m);
-              frag.appendChild(document.createTextNode(" "));
-            } else {
-              const w = words[item.wordId];
-              if (w.state !== "correct") allDone = false;
-              const span = document.createElement("span");
-              span.className = "word-token";
-              span.dataset.wordId = String(w.id);
-              span.textContent = w.uthmani;
-              span.title = `آية ${toArNum(w.ayahNum)} — انقر للبدء من هنا`;
-              applyWordClasses(span, w);
-              frag.appendChild(span);
-              frag.appendChild(document.createTextNode(" "));
-            }
-          }
 
-          const end = document.createElement("button");
-          end.type = "button";
-          end.className = "ayah-end" + (allDone ? " is-ayah-done" : "");
-          end.dataset.ayahNum = String(a.ayahNum);
-          end.title = `بداية آية ${toArNum(a.ayahNum)}`;
-          end.textContent = toArNum(a.ayahNum);
-          frag.appendChild(end);
-          frag.appendChild(document.createTextNode(" "));
+        if (state.layoutMode === "full") {
+          let lastJuz = 0;
+          for (const p of pagesList) {
+            const pAyahs = pageMap.get(p) || [];
+            if (!pAyahs.length) continue;
+            const sec = document.createElement("section");
+            sec.className = "surah-page-section";
+            sec.dataset.pageSection = String(p);
+
+            const juz = pAyahs[0].juz;
+            if (p > pagesList[0]) {
+              const div = document.createElement("div");
+              div.className = "page-divider";
+              const juzChanged = juz !== lastJuz;
+              const juzText = juzChanged ? ` · ${JUZ_NAMES[juz] || "الجزء " + toArNum(juz)}` : "";
+              div.textContent = `صفحة ${toArNum(p)} · آية ${toArNum(pAyahs[0].ayahNum)}–${toArNum(pAyahs[pAyahs.length - 1].ayahNum)}${juzText}`;
+              sec.appendChild(div);
+            }
+            lastJuz = juz;
+
+            const inner = document.createElement("div");
+            for (const a of pAyahs) appendAyahToFrag(inner, a);
+            sec.appendChild(inner);
+            frag.appendChild(sec);
+          }
+          const endBanner = document.createElement("div");
+          endBanner.className = "page-divider";
+          endBanner.style.marginTop = "2rem";
+          endBanner.textContent = "تمّت سورة البقرة بحمد الله — ٢٨٦ آية";
+          frag.appendChild(endBanner);
+        } else {
+          const pageAyahs = pageMap.get(state.currentPage) || [];
+          for (const a of pageAyahs) appendAyahToFrag(frag, a);
         }
 
         quranContainer.innerHTML = "";
@@ -1385,9 +1517,13 @@
           }
         }
 
-        // Handle page turn
+        // Handle page transition
         if (nextWord && nextWord.page !== state.currentPage) {
-          if (state.settings.autoPage) {
+          if (state.layoutMode === "full") {
+            playPageComplete();
+            state.currentPage = nextWord.page;
+            updateNavBars();
+          } else if (state.settings.autoPage) {
             playPageComplete();
             state.currentPage = nextWord.page;
             renderPage(true);
@@ -2005,9 +2141,8 @@
         hideAlert();
         switchTab("reader");
         renderPage(true);
-        if (words[oldCursor] && words[oldCursor].page === state.currentPage) {
-          refreshWordEl(oldCursor);
-        }
+        refreshWordEl(oldCursor);
+        refreshWordEl(state.cursor);
         statusLabel.textContent = `المؤشر الآن عند بداية الآية ${toArNum(num)}`;
         saveState();
       }
@@ -2040,6 +2175,33 @@
         saveState();
       }
 
+      function setLayoutMode(layout) {
+        state.layoutMode = layout;
+        const cw = words[state.cursor];
+        if (cw) state.currentPage = cw.page;
+        renderPage(true);
+        saveState();
+      }
+
+      function goToPage(p) {
+        if (!pageMap.has(p)) return;
+        const oldCursor = state.cursor;
+        state.currentPage = p;
+        state.cursor = pageMap.get(p)[0].wordIds[0];
+        state.preamblePhase = state.cursor === 0;
+        hideAlert();
+        renderPage(state.layoutMode === "full");
+        if (state.layoutMode === "full") {
+          refreshWordEl(oldCursor);
+          refreshWordEl(state.cursor);
+          const sec = quranContainer.querySelector(`[data-page-section="${p}"]`);
+          if (sec) sec.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        saveState();
+      }
+
       // Sync settings UI
       function syncSettingsUI() {
         $("settingFontSize").value = state.settings.fontSize;
@@ -2062,42 +2224,26 @@
         btn.addEventListener("click", () => setViewMode(btn.dataset.mode));
       });
 
+      document.querySelectorAll(".layout-btn").forEach(btn => {
+        btn.addEventListener("click", () => setLayoutMode(btn.dataset.layout));
+      });
+
       document.querySelectorAll(".jump-chip").forEach(btn => {
         btn.addEventListener("click", () => jumpToAyah(btn.dataset.jumpAyah));
       });
 
-      pageSelect.addEventListener("change", () => {
-        const p = Number(pageSelect.value);
-        if (!pageMap.has(p)) return;
-        state.currentPage = p;
-        const firstAyah = pageMap.get(p)[0];
-        state.cursor = firstAyah.wordIds[0];
-        hideAlert();
-        renderPage(false);
-        saveState();
-      });
+      pageSelect.addEventListener("change", () => goToPage(Number(pageSelect.value)));
 
-      prevPageBtn.addEventListener("click", () => {
-        if (state.currentPage > pagesList[0]) {
-          state.currentPage--;
-          state.cursor = pageMap.get(state.currentPage)[0].wordIds[0];
-          hideAlert();
-          renderPage(false);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          saveState();
-        }
-      });
-
-      nextPageBtn.addEventListener("click", () => {
-        if (state.currentPage < pagesList[pagesList.length - 1]) {
-          state.currentPage++;
-          state.cursor = pageMap.get(state.currentPage)[0].wordIds[0];
-          hideAlert();
-          renderPage(false);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          saveState();
-        }
-      });
+      const goPrevPage = () => {
+        if (state.currentPage > pagesList[0]) goToPage(state.currentPage - 1);
+      };
+      const goNextPage = () => {
+        if (state.currentPage < pagesList[pagesList.length - 1]) goToPage(state.currentPage + 1);
+      };
+      prevPageBtn.addEventListener("click", goPrevPage);
+      nextPageBtn.addEventListener("click", goNextPage);
+      $("prevPageBottomBtn").addEventListener("click", goPrevPage);
+      $("nextPageBottomBtn").addEventListener("click", goNextPage);
 
       // Click any word or ayah badge in Mushaf
       quranContainer.addEventListener("click", (e) => {
@@ -2106,12 +2252,14 @@
           const id = Number(wordEl.dataset.wordId);
           const oldId = state.cursor;
           state.cursor = id;
+          state.currentPage = words[id].page;
           state.preamblePhase = id === 0;
           hideAlert();
           refreshWordEl(oldId);
           refreshWordEl(id);
           const w = words[id];
           statusLabel.textContent = `تم تحديد الكلمة «${w.uthmani}» (آية ${toArNum(w.ayahNum)})`;
+          updateNavBars();
           updateStatsUI();
           saveState();
           return;
@@ -2146,8 +2294,8 @@
         }
         if (pAyahs.length) state.cursor = pAyahs[0].wordIds[0];
         hideAlert();
-        renderPage(false);
-        statusLabel.textContent = "تمت إعادة الصفحة — ابدأ التلاوة من جديد";
+        renderPage(false, true);
+        statusLabel.textContent = `تمت إعادة تلوين الصفحة ${toArNum(state.currentPage)} — ابدأ التلاوة من جديد`;
         saveState();
       });
 
@@ -2448,7 +2596,7 @@
         state.mistakes = [];
         state.preamblePhase = true;
         hideAlert();
-        renderPage(false);
+        renderPage(false, true);
         renderMistakesTab();
         switchTab("reader");
         statusLabel.textContent = "تم تصفير التقدم — جاهز من بداية سورة البقرة";
