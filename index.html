@@ -703,7 +703,7 @@
           <!-- Live Transcript / Status -->
           <div class="flex-1 min-w-0 px-1">
             <div id="statusLabel" class="text-xs font-semibold text-[var(--muted-foreground)] truncate">جاهز — اضغط «ابدأ التلاوة» واقرأ بصوت واضح</div>
-            <div id="liveTranscript" class="text-xs text-[var(--foreground)] truncate min-h-[1rem] mt-0.5 opacity-90"></div>
+            <div id="liveTranscript" class="text-xs font-semibold text-[var(--primary)] truncate min-h-[1rem] mt-0.5"></div>
           </div>
 
           <!-- Secondary Dock Actions -->
@@ -749,8 +749,10 @@
         let s = text
           // Remove tatweel, tashkeel, Quranic annotations, zero-width chars
           .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u08D3-\u08FF\u200B-\u200F\uFEFF]/g, "")
-          // Remove punctuation / brackets / digits
-          .replace(/[^\u0600-\u06FF\s]/g, " ")
+          // Remove Arabic-Indic digits and punctuation
+          .replace(/[\u0660-\u0669\u06F0-\u06F9\u060C\u061B\u061F]/g, " ")
+          // Keep only Arabic letters and whitespace
+          .replace(/[^\u0621-\u064A\u066E-\u06D5\s]/g, " ")
           .replace(/\s+/g, " ")
           .trim();
 
@@ -761,7 +763,6 @@
                .replace(/ؤ/g, "و")
                .replace(/ة/g, "ه");
         } else {
-          // Strict still normalizes alef wasla & standard ASR final yaa/ta-marbuta only minimally
           s = s.replace(/ى/g, "ي")
                .replace(/ة/g, "ه")
                .replace(/ئ/g, "ي")
@@ -770,54 +771,90 @@
         return s;
       }
 
-      // Common authentic orthographic equivalences in Arabic Speech Recognition
-      const EQ_MAP = new Map([
+      // Raw authentic orthographic equivalences in Arabic Speech Recognition.
+      // Normalized automatically into EQ_MAP below so zero keys are dead code.
+      const EQ_PAIRS_RAW = [
         ["الرحمان", "الرحمن"],
+        ["بالرحمان", "بالرحمن"],
+        ["والرحمان", "والرحمن"],
         ["هاذا", "هذا"],
         ["هاذه", "هذه"],
         ["هاؤلاء", "هؤلاء"],
         ["هاؤلا", "هؤلاء"],
         ["هولا", "هؤلاء"],
         ["هولاء", "هؤلاء"],
+        ["وهؤلاء", "وهؤلاء"],
         ["ذالك", "ذلك"],
+        ["فذالك", "فذلك"],
+        ["كذالك", "كذلك"],
         ["لاكن", "لكن"],
+        ["ولاكن", "ولكن"],
         ["لاكنه", "لكنه"],
         ["اوليك", "اولئك"],
         ["اولائك", "اولئك"],
         ["اولءك", "اولئك"],
+        ["اولئك", "اولئك"],
+        ["فاوليك", "فاولئك"],
+        ["فاولائك", "فاولئك"],
+        ["واوليك", "واولئك"],
+        ["واولائك", "واولئك"],
         ["اسحاق", "اسحق"],
         ["ابرهيم", "ابراهيم"],
         ["اسمعيل", "اسماعيل"],
         ["سموات", "سماوات"],
+        ["السموت", "السماوات"],
+        ["والسموت", "والسماوات"],
         ["الصلوه", "الصلاه"],
+        ["والصلوه", "والصلاه"],
         ["الزكوه", "الزكاه"],
+        ["والزكوه", "والزكاه"],
         ["الحيوه", "الحياه"],
+        ["والحيوه", "والحياه"],
         ["الربوا", "الربا"],
+        ["والربوا", "والربا"],
         ["ملائكه", "ملايكه"],
+        ["الملائكه", "الملايكه"],
+        ["للملائكه", "للملايكه"],
+        ["ملايكه", "ملايكه"],
         ["يايها", "ياايها"],
         ["ياأيها", "ياايها"],
+        ["ياايها", "ياايها"],
         ["ياادم", "ياادم"],
         ["يابني", "يابني"],
         ["ياقوم", "ياقوم"],
         ["ياموسي", "ياموسي"],
         ["يااولي", "يااولي"],
+        ["هذان", "هاذان"],
         ["اللاي", "اللايي"],
-        ["اللي", "الذي"],
-        ["طه", "طه"],
-      ]);
+        ["السميع", "السميع"],
+        ["باسماء", "باسماء"],
+        ["لادام", "لادم"],
+      ];
+
+      function buildEqMap(strict) {
+        const map = new Map();
+        for (const [kRaw, vRaw] of EQ_PAIRS_RAW) {
+          let k = normalizeArabic(kRaw, strict).replace(/\s+/g, "");
+          let v = normalizeArabic(vRaw, strict).replace(/\s+/g, "");
+          if (!strict) {
+            k = k.replace(/ء/g, "");
+            v = v.replace(/ء/g, "");
+          }
+          if (k && v) map.set(k, v);
+        }
+        return map;
+      }
+
+      const EQ_MAP_RELAXED = buildEqMap(false);
+      const EQ_MAP_STRICT = buildEqMap(true);
 
       function canonToken(tok, strict = false) {
         let n = normalizeArabic(tok, strict).replace(/\s+/g, "");
-        if (EQ_MAP.has(n)) n = EQ_MAP.get(n);
-        // Handle leading wa/fa/bi/li attached to الرحمان etc.
-        if (n === "والصلوه") return "والصلاه";
-        if (n === "والزكوه") return "والزكاه";
-        if (n === "والربوا") return "والربا";
-        if (n === "وبالرحمن") return "وبالرحمن";
-        if (n === "باسماء" || n === "بأسماء") return "باسماء";
         if (!strict) {
           n = n.replace(/ء/g, "");
         }
+        const map = strict ? EQ_MAP_STRICT : EQ_MAP_RELAXED;
+        if (map.has(n)) n = map.get(n);
         return n;
       }
 
@@ -1085,7 +1122,7 @@
       }
 
       // Smart word matcher for Surah Al-Baqarah
-      function matchWord(spokenTokens, idx, wordObj) {
+      function matchWord(spokenTokens, idx, wordObj, isFinal = true) {
         const strict = state.settings.strictness === "strict";
         const relaxed = state.settings.strictness === "relaxed";
         const t1raw = spokenTokens[idx] || "";
@@ -1096,9 +1133,10 @@
         if (wordObj.ayahNum === 1 && wordObj.wordInAyah === 0) {
           const rest3 = spokenTokens.slice(idx, idx + 3).map(t => canonToken(t, false)).join(" ");
           const rest2 = spokenTokens.slice(idx, idx + 2).map(t => canonToken(t, false)).join(" ");
-          if (rest3 === "الف لام ميم" || rest3 === "ا ل م") return { matched: true, consumed: 3 };
-          if (rest2 === "الف لام" || rest2 === "لام ميم") return { matched: true, consumed: 2 };
-          if (["الم", "الفلامميم", "الميم", "اللام"].includes(t1)) return { matched: true, consumed: 1 };
+          if (rest3 === "الف لام ميم" || rest3 === "ا ل م" || rest3 === "الف ل م") return { matched: true, consumed: 3 };
+          if (["الم", "الفلامميم", "الفلاميم", "المين", "الميم"].includes(t1)) return { matched: true, consumed: 1 };
+          if (isFinal && (rest2 === "الف لام" || rest2 === "لام ميم")) return { matched: true, consumed: 2 };
+          if (isFinal && (t1 === "اللام" || t1 === "الف")) return { matched: false, consumed: 1 };
         }
 
         // Multi-word vocative (e.g., Uthmani يَٰٓأَيُّهَا ↔ clean "يا أيها")
@@ -1364,12 +1402,22 @@
         saveState();
       }
 
-      // Process an array of spoken Arabic tokens against current cursor
-      function processSpokenTokens(rawTokens, isFinal = true) {
-        const tokens = rawTokens
-          .map(t => t.replace(/[^\u0600-\u06FF]/g, "").trim())
+      function cleanSpokenTokens(rawTokens) {
+        return rawTokens
+          .map(t => t
+            .replace(/[\u0660-\u0669\u06F0-\u06F9\u060C\u061B\u061F]/g, "")
+            .replace(/[^\u0621-\u064A\u066E-\u06D5]/g, "")
+            .trim()
+          )
           .filter(Boolean);
-        if (!tokens.length) return;
+      }
+
+      // Process an array of spoken Arabic tokens against current cursor.
+      // Returns the exact number of tokens consumed from the front of rawTokens
+      // (important for differential interim -> final handling on mobile Chrome/Safari!).
+      function processSpokenTokens(rawTokens, isFinal = true) {
+        const tokens = cleanSpokenTokens(rawTokens);
+        if (!tokens.length) return 0;
 
         let i = 0;
         while (i < tokens.length && state.cursor < words.length) {
@@ -1385,7 +1433,7 @@
             }
           }
 
-          const res = matchWord(tokens, i, currentWord);
+          const res = matchWord(tokens, i, currentWord, isFinal);
           if (res.matched) {
             state.preamblePhase = false;
             const prevId = state.cursor;
@@ -1402,6 +1450,7 @@
               statusLabel.textContent = "بارك الله فيك! أتممتَ سورة البقرة كاملة 🎉";
               updateStatsUI();
               saveState();
+              i += res.consumed;
               break;
             }
             advanceCursor(prevId, prevId + 1);
@@ -1410,10 +1459,11 @@
           }
 
           // Check if user naturally repeated one of the last 3 already-correct words
+          // (or trailing "ميم" after partial Muqatta'at match at word 0)
           let repeated = false;
           for (let back = 1; back <= 3; back++) {
             const backIdx = state.cursor - back;
-            if (backIdx >= 0 && matchWord(tokens, i, words[backIdx]).matched) {
+            if (backIdx >= 0 && matchWord(tokens, i, words[backIdx], true).matched) {
               refreshWordEl(backIdx, true);
               repeated = true;
               i++;
@@ -1422,20 +1472,24 @@
           }
           if (repeated) continue;
 
-          // If interim (still speaking), do NOT raise premature error yet!
+          // If interim (still speaking), STOP here without consuming or flagging a premature error!
+          // Remaining tokens stay unconsumed so they will be checked once completed or flushed.
           if (!isFinal) {
-            // Only look ahead on final results or clear multi-word matches
-            i++;
-            continue;
+            break;
           }
 
           // Lookahead: did the user skip 1 or 2 words?
           let skippedAhead = 0;
+          let skipConsumed = 1;
           for (let ahead = 1; ahead <= 2; ahead++) {
             const aheadIdx = state.cursor + ahead;
-            if (aheadIdx < words.length && matchWord(tokens, i, words[aheadIdx]).matched) {
-              skippedAhead = ahead;
-              break;
+            if (aheadIdx < words.length) {
+              const skRes = matchWord(tokens, i, words[aheadIdx], true);
+              if (skRes.matched) {
+                skippedAhead = ahead;
+                skipConsumed = skRes.consumed;
+                break;
+              }
             }
           }
 
@@ -1448,7 +1502,6 @@
             statusLabel.textContent = `تجاوزتَ كلمة «${skippedWord.uthmani}»`;
 
             if (!state.settings.stopOnError) {
-              // Advance across skipped words and mark the matched ahead word correct
               for (let s = 1; s < skippedAhead; s++) {
                 words[state.cursor + s].state = "skipped";
                 words[state.cursor + s].revealed = true;
@@ -1460,17 +1513,18 @@
               state.correctCount++;
               refreshWordEl(matchedIdx);
               advanceCursor(state.cursor, matchedIdx + 1);
+              i += skipConsumed;
+            } else {
+              i++;
             }
-            i++;
             continue;
           }
 
-          // Genuine mismatch on final token!
+          // Genuine mismatch on final/flushed token!
           const expectedTok = currentWord;
           expectedTok.state = "error";
           expectedTok.revealed = true;
           refreshWordEl(expectedTok.id);
-          // Re-trigger shake animation cleanly
           const el = quranContainer.querySelector(`[data-word-id="${expectedTok.id}"]`);
           if (el) {
             el.classList.remove("is-error");
@@ -1489,54 +1543,56 @@
           }
           i += expectedTok.cleanParts.length > 1 ? 2 : 1;
         }
+        return i;
       }
 
-      // Speech Recognition Manager (Web Speech API)
+      // Speech Recognition Manager (Web Speech API — Mobile-safe, NO competing getUserMedia!)
       const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
       let recognition = null;
-      let audioStream = null;
-      let meterRAF = null;
-      let lastInterimText = "";
-      let settleTimer = null;
+      let activeSessionId = 0;
+      let sessionStartMs = 0;
+      let fastRestartCount = 0;
+      let gotAudioOrResult = false;
+      let gotAnyResultInSession = false;
+      let restartTimer = null;
+      let noAudioWatchdog = null;
+      let interimFlushTimer = null;
+      let consumedByResult = new Map();
+      let pendingInterim = null; // { index, tokens, sessionId }
+      let fallbackLangIndex = 0;
 
-      function startMicMeter(stream) {
-        try {
-          const ctx = ensureAudioCtx();
-          if (!ctx) return;
-          const src = ctx.createMediaStreamSource(stream);
-          const analyser = ctx.createAnalyser();
-          analyser.fftSize = 32;
-          src.connect(analyser);
-          const data = new Uint8Array(analyser.frequencyBinCount);
-          const bars = micMeter.querySelectorAll(".meter-bar");
-          micIcon.classList.add("hidden");
-          micMeter.classList.remove("hidden");
-          micMeter.classList.add("flex");
+      let meterTimer = null;
+      let meterMode = "idle"; // idle | waiting | active
 
-          const tick = () => {
-            if (!state.isListening) return;
-            analyser.getByteFrequencyData(data);
-            bars.forEach((bar, idx) => {
-              const val = data[idx + 1] || 0;
-              const h = Math.max(4, Math.min(16, Math.round((val / 255) * 16)));
-              bar.style.height = `${h}px`;
-            });
-            meterRAF = requestAnimationFrame(tick);
-          };
-          tick();
-        } catch (_) {}
-      }
-
-      function stopMicMeter() {
-        if (meterRAF) cancelAnimationFrame(meterRAF);
-        meterRAF = null;
-        if (audioStream) {
-          audioStream.getTracks().forEach(t => t.stop());
-          audioStream = null;
+      function setMeterMode(mode) {
+        meterMode = mode;
+        const bars = micMeter.querySelectorAll(".meter-bar");
+        if (mode === "idle") {
+          if (meterTimer) { clearInterval(meterTimer); meterTimer = null; }
+          micMeter.classList.add("hidden");
+          micMeter.classList.remove("flex");
+          micIcon.classList.remove("hidden");
+          return;
         }
-        micMeter.classList.add("hidden");
-        micMeter.classList.remove("flex");
-        micIcon.classList.remove("hidden");
+        micIcon.classList.add("hidden");
+        micMeter.classList.remove("hidden");
+        micMeter.classList.add("flex");
+        if (meterTimer) clearInterval(meterTimer);
+        let step = 0;
+        meterTimer = setInterval(() => {
+          if (!state.isListening) { setMeterMode("idle"); return; }
+          step++;
+          bars.forEach((bar, idx) => {
+            if (meterMode === "active") {
+              const h = 6 + Math.round(Math.abs(Math.sin((step + idx * 1.15) * 0.85)) * 10);
+              bar.style.height = `${h}px`;
+            } else {
+              // Calm low indicator while waiting for speech
+              const h = 4 + Math.round(Math.abs(Math.sin((step + idx * 0.7) * 0.35)) * 3);
+              bar.style.height = `${h}px`;
+            }
+          });
+        }, 150);
       }
 
       function setMicUI(active) {
@@ -1545,12 +1601,12 @@
           micToggleBtn.classList.remove("bg-[var(--primary)]", "text-[var(--primary-foreground)]");
           micToggleBtn.classList.add("bg-[var(--error)]", "text-[var(--primary-foreground)]", "mic-recording");
           micBtnLabel.textContent = "إيقاف";
-          statusLabel.textContent = "جارٍ الاستماع… اقرأ بهدوء ووضوح";
+          setMeterMode("waiting");
         } else {
           micToggleBtn.classList.remove("bg-[var(--error)]", "mic-recording");
           micToggleBtn.classList.add("bg-[var(--primary)]", "text-[var(--primary-foreground)]");
           micBtnLabel.textContent = "ابدأ التلاوة";
-          stopMicMeter();
+          setMeterMode("idle");
         }
       }
 
@@ -1574,61 +1630,262 @@
         if (errorCode === "unsupported") {
           return {
             title: "المتصفح لا يدعم التعرف الصوتي المباشر",
-            body: "افتح الملف في متصفح Chrome أو Edge أو Safari، أو استخدم وضع الكتابة مع زر الميكروفون في لوحة مفاتيح الهاتف (الإملاء الصوتي)."
+            body: "افتح الرابط في متصفح Chrome أو Edge أو Safari، أو استخدم وضع الكتابة مع زر الميكروفون في لوحة مفاتيح الهاتف (الإملاء الصوتي)."
           };
         }
         if (inIframe && (errorCode === "not-allowed" || errorCode === "service-not-allowed" || errorCode === "start-failed" || errorCode === "audio-capture")) {
           return {
             title: "نافذة المعاينة الحالية تمنع الميكروفون",
-            body: "لأسباب أمنية، نافذة المعاينة داخل المحادثة لا تمرّر إذن الميكروفون للتطبيقات. اضغط «تحميل الملف لفتحه في المتصفح» ثم افتحه مباشرة في Chrome أو Safari ليعمل الميكروفون طبيعياً."
+            body: "افتح رابط التطبيق مباشرة في Chrome أو Safari ليعمل الميكروفون بشكل كامل."
           };
         }
         if (errorCode === "audio-capture" || errorCode === "NotFoundError") {
           return {
             title: "لم يتم العثور على ميكروفون متاح",
-            body: "تأكد من توصيل الميكروفون أو سماعة الرأس، وأن لا يكون هناك تطبيق آخر (مثل مكالمة) يستخدمه حالياً."
+            body: "تأكد من توصيل الميكروفون أو سماعة الرأس، وإغلاق أي تطبيق آخر يستخدم الميكروفون حالياً."
+          };
+        }
+        if (errorCode === "no-audio-timeout") {
+          return {
+            title: "الميكروفون يعمل لكن لا يصل صوت للمتصفح",
+            body: "تأكد أن الميكروفون غير مكتوم في إعدادات الهاتف/الحاسوب، وأن إذن الميكروفون مفعّل للمتصفح، وجرّب التبديل بين العربية (السعودية) والعربية (مصر/المغرب) من الإعدادات."
+          };
+        }
+        if (errorCode === "loop-ended") {
+          return {
+            title: "يتوقف التعرف الصوتي تلقائياً في هذا المتصفح",
+            body: "أعد فتح الرابط في متصفح Chrome (أندرويد/حاسوب) أو Safari (آيفون)، وتأكد من وجود اتصال بالإنترنت لأن التعرف الصوتي يعتمد عليه."
           };
         }
         if (errorCode === "network") {
           return {
             title: "خدمة التعرف الصوتي تحتاج اتصالاً بالإنترنت",
-            body: "يعمل نص سورة البقرة بالكامل دون إنترنت، لكن تحويل الصوت إلى نص في Chrome/Edge يحتاج اتصالاً نشطاً."
+            body: "يعمل نص سورة البقرة بالكامل دون إنترنت، لكن تحويل الصوت إلى نص يحتاج اتصالاً نشطاً."
           };
         }
         if (isFile) {
           return {
             title: "قيود فتح الملف محلياً (file://)",
-            body: "بعض المتصفحات تمنع الميكروفون أو لا تحفظ الإذن لملفات file://. جرّب الضغط على أيقونة القفل/الإعدادات بجانب العنوان والسماح بالميكروفون، أو افتح التطبيق عبر رابط https أو localhost."
+            body: "افتح التطبيق عبر الرابط المباشر https:// للحصول على أفضل دعم للميكروفون."
           };
         }
         return {
           title: "تم رفض إذن الميكروفون",
-          body: "اسمح بالوصول للميكروفون من أيقونة القفل / إعدادات الموقع بجانب شريط العنوان في المتصفح، ثم اضغط «إعادة المحاولة». على iPhone/Android تأكد أيضاً من تفعيل إذن الميكروفون لتطبيق المتصفح."
+          body: "اسمح بالوصول للميكروفون من أيقونة القفل / إعدادات الموقع بجانب شريط العنوان، ثم اضغط «إعادة المحاولة»."
         };
       }
 
-      let pulseMeterTimer = null;
-      function startSoftPulseMeter() {
-        stopSoftPulseMeter();
-        const bars = micMeter.querySelectorAll(".meter-bar");
-        micIcon.classList.add("hidden");
-        micMeter.classList.remove("hidden");
-        micMeter.classList.add("flex");
-        let step = 0;
-        pulseMeterTimer = setInterval(() => {
-          if (!state.isListening) { stopSoftPulseMeter(); return; }
-          step++;
-          bars.forEach((bar, idx) => {
-            const h = 5 + Math.round(Math.abs(Math.sin((step + idx * 1.1) * 0.6)) * 9);
-            bar.style.height = `${h}px`;
-          });
-        }, 160);
+      function flushPendingInterim() {
+        clearTimeout(interimFlushTimer);
+        interimFlushTimer = null;
+        if (!pendingInterim || pendingInterim.sessionId !== activeSessionId) return;
+        const { index, tokens } = pendingInterim;
+        const already = consumedByResult.get(index) || 0;
+        const remaining = tokens.slice(already);
+        pendingInterim = null;
+        if (remaining.length) {
+          consumedByResult.set(index, tokens.length);
+          processSpokenTokens(remaining, true);
+        }
       }
 
-      function stopSoftPulseMeter() {
-        if (pulseMeterTimer) {
-          clearInterval(pulseMeterTimer);
-          pulseMeterTimer = null;
+      function launchRecognitionSession(overrideLang = null) {
+        if (!state.isListening) return;
+
+        // Cleanly detach any old instance before creating a fresh one (critical on Android/iOS!)
+        if (recognition) {
+          try {
+            recognition.onstart = null;
+            recognition.onaudiostart = null;
+            recognition.onspeechstart = null;
+            recognition.onspeechend = null;
+            recognition.onresult = null;
+            recognition.onerror = null;
+            recognition.onend = null;
+            recognition.abort();
+          } catch (_) {}
+          recognition = null;
+        }
+
+        const mySessionId = ++activeSessionId;
+        sessionStartMs = Date.now();
+        gotAnyResultInSession = false;
+        consumedByResult = new Map();
+        pendingInterim = null;
+        clearTimeout(interimFlushTimer);
+        clearTimeout(noAudioWatchdog);
+
+        const rec = new SpeechRec();
+        recognition = rec;
+        rec.lang = overrideLang || state.settings.lang || "ar-SA";
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.maxAlternatives = 1;
+
+        rec.onstart = () => {
+          if (mySessionId !== activeSessionId) return;
+          statusLabel.textContent = "الميكروفون جاهز — اقرأ الآن بصوت واضح";
+        };
+
+        rec.onaudiostart = () => {
+          if (mySessionId !== activeSessionId) return;
+          gotAudioOrResult = true;
+          clearTimeout(noAudioWatchdog);
+          statusLabel.textContent = "الميكروفون يستمع… اقرأ الآن";
+        };
+
+        rec.onspeechstart = () => {
+          if (mySessionId !== activeSessionId) return;
+          gotAudioOrResult = true;
+          clearTimeout(noAudioWatchdog);
+          setMeterMode("active");
+          statusLabel.textContent = "تم التقاط صوتك… جارٍ التدقيق";
+        };
+
+        rec.onspeechend = () => {
+          if (mySessionId !== activeSessionId) return;
+          setMeterMode("waiting");
+        };
+
+        rec.onresult = (event) => {
+          if (mySessionId !== activeSessionId) return;
+          gotAudioOrResult = true;
+          gotAnyResultInSession = true;
+          fastRestartCount = 0;
+          clearTimeout(noAudioWatchdog);
+          setMeterMode("active");
+
+          let displayInterim = "";
+
+          for (let i = event.resultIndex; i < event.results.length; i++) {
+            const res = event.results[i];
+            const transcript = (res[0] && res[0].transcript) ? res[0].transcript.trim() : "";
+            if (!transcript) continue;
+
+            const tokens = cleanSpokenTokens(transcript.split(/\s+/));
+            if (!tokens.length) continue;
+
+            const consumed = consumedByResult.get(i) || 0;
+
+            if (res.isFinal) {
+              clearTimeout(interimFlushTimer);
+              interimFlushTimer = null;
+              if (pendingInterim && pendingInterim.index === i) pendingInterim = null;
+
+              liveTranscript.textContent = `المسموع: ${transcript}`;
+              const unprocessed = tokens.slice(consumed);
+              consumedByResult.set(i, tokens.length);
+              if (unprocessed.length) {
+                processSpokenTokens(unprocessed, true);
+              }
+            } else {
+              displayInterim += (displayInterim ? " " : "") + transcript;
+              const unprocessed = tokens.slice(consumed);
+              if (unprocessed.length) {
+                // Consume ONLY matching prefix words immediately so isFinal won't double-process them!
+                const matchedCount = processSpokenTokens(unprocessed, false);
+                const newConsumed = consumed + matchedCount;
+                consumedByResult.set(i, newConsumed);
+
+                // If leftover unmatched interim tokens exist, schedule a flush after 1.25s pause
+                // (critical on Android Chrome where errors stay stuck in interim without isFinal!)
+                if (newConsumed < tokens.length) {
+                  pendingInterim = { index: i, tokens, sessionId: mySessionId };
+                  clearTimeout(interimFlushTimer);
+                  interimFlushTimer = setTimeout(() => {
+                    if (mySessionId === activeSessionId && state.isListening) {
+                      flushPendingInterim();
+                    }
+                  }, 1250);
+                } else {
+                  if (pendingInterim && pendingInterim.index === i) pendingInterim = null;
+                  clearTimeout(interimFlushTimer);
+                }
+              }
+            }
+          }
+
+          if (displayInterim) {
+            liveTranscript.textContent = `المسموع: ${displayInterim}`;
+          }
+        };
+
+        rec.onerror = (event) => {
+          if (mySessionId !== activeSessionId) return;
+          const code = event.error;
+          if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture") {
+            const info = describeMicFailure(code);
+            statusLabel.textContent = info.title;
+            showMicHelp(info.title, info.body);
+            stopListening(true);
+          } else if (code === "language-not-supported") {
+            const fallbacks = ["ar-SA", "ar-EG", "ar"];
+            if (fallbackLangIndex < fallbacks.length) {
+              const nextLang = fallbacks[fallbackLangIndex++];
+              statusLabel.textContent = `تبديل لغة الميكروفون إلى (${nextLang})…`;
+              restartTimer = setTimeout(() => launchRecognitionSession(nextLang), 200);
+            } else {
+              statusLabel.textContent = "اللغة العربية غير مدعومة في محرك الصوت لهذا المتصفح";
+            }
+          } else if (code === "no-speech") {
+            setMeterMode("waiting");
+            statusLabel.textContent = "لم يُلتقط صوت بعد — قرّب الميكروفون واقرأ بصوت واضح";
+          } else if (code === "network") {
+            const info = describeMicFailure("network");
+            statusLabel.textContent = info.title;
+            showMicHelp(info.title, info.body);
+          } else if (code !== "aborted") {
+            statusLabel.textContent = `تنبيه صوتي (${code}) — جارٍ إعادة المحاولة`;
+          }
+        };
+
+        rec.onend = () => {
+          if (mySessionId !== activeSessionId) return;
+          // Flush any unfinalized interim error/word BEFORE restarting (huge Android fix!)
+          flushPendingInterim();
+
+          if (!state.isListening) return;
+
+          const elapsed = Date.now() - sessionStartMs;
+          if (elapsed < 900 && !gotAnyResultInSession) {
+            fastRestartCount++;
+          } else {
+            fastRestartCount = 0;
+          }
+
+          if (fastRestartCount >= 4) {
+            const info = describeMicFailure("loop-ended");
+            statusLabel.textContent = info.title;
+            showMicHelp(info.title, info.body);
+            stopListening(true);
+            return;
+          }
+
+          setMeterMode("waiting");
+          clearTimeout(restartTimer);
+          restartTimer = setTimeout(() => {
+            if (state.isListening && mySessionId === activeSessionId) {
+              launchRecognitionSession(overrideLang);
+            }
+          }, 220);
+        };
+
+        // Watchdog: if neither onaudiostart nor onresult fires within 8s, warn user honestly
+        noAudioWatchdog = setTimeout(() => {
+          if (mySessionId === activeSessionId && state.isListening && !gotAudioOrResult) {
+            const info = describeMicFailure("no-audio-timeout");
+            statusLabel.textContent = info.title;
+            showMicHelp(info.title, info.body);
+          }
+        }, 8000);
+
+        try {
+          rec.start();
+        } catch (err) {
+          const info = describeMicFailure("start-failed");
+          statusLabel.textContent = info.title;
+          showMicHelp(info.title, info.body);
+          stopListening(true);
         }
       }
 
@@ -1643,125 +1900,34 @@
           return;
         }
 
-        // Start SpeechRecognition SYNCHRONOUSLY inside user click (critical for Safari/iOS!)
-        // Do NOT await getUserMedia before recognition.start().
+        gotAudioOrResult = false;
+        fastRestartCount = 0;
+        fallbackLangIndex = 0;
+        liveTranscript.textContent = "";
         setMicUI(true);
-        startSoftPulseMeter();
-        state.lastSpeechKey = "";
-        state.processedFinalsCount = 0;
-
-        recognition = new SpeechRec();
-        recognition.lang = state.settings.lang || "ar-SA";
-        recognition.continuous = true;
-        recognition.interimResults = true;
-        recognition.maxAlternatives = 1;
-
-        recognition.onstart = () => {
-          statusLabel.textContent = "جارٍ الاستماع… اقرأ بصوت واضح";
-        };
-
-        recognition.onresult = (event) => {
-          let interimAll = "";
-          for (let i = event.resultIndex; i < event.results.length; i++) {
-            const res = event.results[i];
-            const transcript = (res[0] && res[0].transcript) ? res[0].transcript.trim() : "";
-            if (!transcript) continue;
-            if (res.isFinal) {
-              clearTimeout(settleTimer);
-              liveTranscript.textContent = transcript;
-              lastInterimText = "";
-              processSpokenTokens(transcript.split(/\s+/), true);
-            } else {
-              interimAll += (interimAll ? " " : "") + transcript;
-            }
-          }
-
-          if (interimAll) {
-            liveTranscript.textContent = interimAll;
-            // Fast green check on interim words ONLY (no premature red alerts while speaking!)
-            const interimTokens = interimAll.split(/\s+/).filter(Boolean);
-            if (interimTokens.length && interimAll !== lastInterimText) {
-              lastInterimText = interimAll;
-              // Try matching only the latest token(s) against currentWord for instant highlight
-              const currentWord = words[state.cursor];
-              const lastTok = interimTokens[interimTokens.length - 1];
-              if (currentWord && currentWord.ayahNum === 1 && currentWord.wordInAyah === 0 && interimTokens.length >= 3) {
-                const triple = interimTokens.slice(-3);
-                if (matchWord(triple, 0, currentWord).matched) {
-                  processSpokenTokens(triple, false);
-                }
-              } else if (currentWord && matchWord([lastTok], 0, currentWord).matched) {
-                processSpokenTokens([lastTok], false);
-              } else if (currentWord && currentWord.cleanParts.length > 1 && interimTokens.length >= 2) {
-                const pair = interimTokens.slice(-2);
-                if (matchWord(pair, 0, currentWord).matched) {
-                  processSpokenTokens(pair, false);
-                }
-              }
-            }
-          }
-        };
-
-        recognition.onerror = (event) => {
-          const code = event.error;
-          if (code === "not-allowed" || code === "service-not-allowed" || code === "audio-capture") {
-            const info = describeMicFailure(code);
-            statusLabel.textContent = info.title;
-            showMicHelp(info.title, info.body);
-            stopListening(true);
-          } else if (code === "no-speech") {
-            statusLabel.textContent = "لم أسمع صوتاً بعد — واصل القراءة";
-          } else if (code === "network") {
-            const info = describeMicFailure("network");
-            statusLabel.textContent = info.title;
-            showMicHelp(info.title, info.body);
-          } else if (code !== "aborted") {
-            statusLabel.textContent = `تنبيه صوتي (${code}) — أعد المحاولة`;
-          }
-        };
-
-        recognition.onend = () => {
-          if (state.isListening) {
-            // Auto-restart after browser pause timeout
-            try { recognition.start(); } catch (_) {}
-          }
-        };
-
-        try {
-          recognition.start();
-        } catch (err) {
-          const info = describeMicFailure("start-failed");
-          statusLabel.textContent = info.title;
-          showMicHelp(info.title, info.body);
-          stopListening(true);
-          return;
-        }
-
-        // Optional: attach real audio waveform meter if getUserMedia is available.
-        // Failures here are SILENT so SpeechRecognition keeps working if supported!
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          navigator.mediaDevices.getUserMedia({ audio: true })
-            .then(stream => {
-              if (!state.isListening) {
-                stream.getTracks().forEach(t => t.stop());
-                return;
-              }
-              stopSoftPulseMeter();
-              audioStream = stream;
-              startMicMeter(stream);
-            })
-            .catch(() => {
-              // Keep soft pulse meter running while SpeechRecognition attempts to listen
-            });
-        }
+        statusLabel.textContent = "جارٍ تشغيل الميكروفون…";
+        // Start synchronously inside user gesture (critical for Safari/iOS!)
+        launchRecognitionSession();
       }
 
       function stopListening(preserveStatus = false) {
         state.isListening = false;
-        clearTimeout(settleTimer);
-        stopSoftPulseMeter();
+        activeSessionId++;
+        clearTimeout(restartTimer);
+        clearTimeout(noAudioWatchdog);
+        clearTimeout(interimFlushTimer);
+        pendingInterim = null;
         if (recognition) {
-          try { recognition.onend = null; recognition.stop(); } catch (_) {}
+          try {
+            recognition.onstart = null;
+            recognition.onaudiostart = null;
+            recognition.onspeechstart = null;
+            recognition.onspeechend = null;
+            recognition.onresult = null;
+            recognition.onerror = null;
+            recognition.onend = null;
+            recognition.stop();
+          } catch (_) {}
           recognition = null;
         }
         setMicUI(false);
